@@ -1,0 +1,7 @@
+{
+  "name": "pod-kdp-trend-tool",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Free online Amazon POD/KDP weekly-trend & breakout finder (New Releases, Movers & Shakers, Best Sellers) with BSR-based sales estimates.",
+  "engines": { "node": ">=18" }
+}

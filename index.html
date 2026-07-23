@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POD / KDP Trend & Breakout Finder</title>
+<style>
+  :root{
+    --amz:#FF9900; --amz-dark:#e88b00; --ink:#0f1111; --ink2:#232f3e;
+    --line:#e3e6e6; --bg:#f6f7f8; --card:#fff; --muted:#565959; --ok:#067d62; --new:#c7511f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  .bar{background:var(--ink2);color:#fff;padding:12px 5%;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .bar .logo{font-weight:800;font-size:1.05rem}
+  .bar .logo span{color:var(--amz)}
+  .bar .spacer{flex:1}
+  .bar .gear{background:transparent;border:1px solid #3a4553;color:#cfd6dd;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:.85rem}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 5% 70px}
+  h1{font-size:1.5rem;margin:14px 0 4px;letter-spacing:-.02em}
+  .lede{color:var(--muted);margin:0 0 18px;font-size:.98rem}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+  .field{flex:1;min-width:150px}
+  label{display:block;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:6px}
+  select,input{width:100%;padding:10px 11px;border:1px solid #cdd1d1;border-radius:9px;background:#fff;font-size:.95rem;color:var(--ink);appearance:none;-webkit-appearance:none}
+  select:focus,input:focus{outline:none;border-color:var(--amz);box-shadow:0 0 0 3px rgba(255,153,0,.25)}
+  .seg{display:inline-flex;background:#eceef0;border-radius:10px;padding:4px;gap:4px}
+  .seg button{border:0;background:transparent;padding:9px 16px;border-radius:7px;font-weight:700;font-size:.9rem;cursor:pointer;color:var(--muted)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .go{background:var(--amz);color:var(--ink);font-weight:800;border:0;border-radius:10px;padding:11px 22px;font-size:.98rem;cursor:pointer;white-space:nowrap}
+  .go:hover{background:var(--amz-dark)}
+  .go:disabled{opacity:.5;cursor:not-allowed}
+  .chk{display:flex;align-items:center;gap:7px;font-size:.9rem;color:var(--ink)}
+  .chk input{width:auto}
+  .banner{border-radius:10px;padding:11px 14px;font-size:.88rem;margin-bottom:14px}
+  .banner.demo{background:#fff8ec;border:1px solid #ffe2b0;color:#7a3b00}
+  .banner.err{background:#fff0f0;border:1px solid #ffc9c9;color:#a61b1b}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eef0f0;font-size:.9rem;vertical-align:middle}
+  th{background:#fafafa;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  tr:last-child td{border-bottom:0}
+  td.rank{font-weight:800;color:var(--ink2);text-align:center;width:46px}
+  td img{width:54px;height:54px;object-fit:cover;border-radius:8px;background:#f0f0f0}
+  a.title{color:#0f1111;text-decoration:none;font-weight:600}
+  a.title:hover{color:var(--amz-dark);text-decoration:underline}
+  .asin{color:var(--muted);font-size:.76rem;font-family:ui-monospace,monospace}
+  .badge{display:inline-block;background:var(--new);color:#fff;font-size:.68rem;font-weight:800;padding:2px 7px;border-radius:20px;margin-left:6px;vertical-align:middle}
+  .num{font-variant-numeric:tabular-nums}
+  .est{font-weight:700;color:var(--ok)}
+  .mini{background:#eef6ff;border:1px solid #cfe4ff;color:#0b5cad;border-radius:7px;padding:5px 8px;font-size:.78rem;cursor:pointer;font-weight:700}
+  .mini:hover{background:#ddeeff}
+  .dash{color:#b7bcbc}
+  .spin{display:inline-block;width:16px;height:16px;border:2px solid #ddd;border-top-color:var(--amz);border-radius:50%;animation:s .7s linear infinite;vertical-align:middle}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .foot{color:var(--muted);font-size:.78rem;margin-top:16px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .modal.on{display:flex}
+  .modal .box{background:#fff;border-radius:14px;padding:22px;max-width:440px;width:100%}
+  .modal h3{margin:0 0 10px}
+  .modal p{font-size:.88rem;color:var(--muted)}
+  @media(max-width:720px){.hideSm{display:none}}
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="logo">Sniper<span>·</span>Web · Trend Finder</div>
+    <div class="spacer"></div>
+    <button class="gear" id="cfgBtn">⚙︎ API settings</button>
+  </div>
+
+  <div class="wrap">
+    <h1>What's newly selling on Amazon — this week</h1>
+    <p class="lede">Pick a POD/KDP category + marketplace → pull Amazon's Hot New Releases (new &amp; already selling). Turn on <b>Deep scan</b> for BSR, date added &amp; sales estimates.</p>
+
+    <div class="panel">
+      <div class="row" style="margin-bottom:14px">
+        <div class="field" style="flex:0 0 auto">
+          <label>Type</label>
+          <div class="seg" id="typeSeg">
+            <button data-type="pod" class="on">POD / Merch</button>
+            <button data-type="kdp">KDP</button>
+          </div>
+        </div>
+        <div class="field"><label for="cat">Category</label><select id="cat"></select></div>
+        <div class="field"><label for="mkt">Marketplace</label><select id="mkt"></select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="view">Chart</label>
+          <select id="view">
+            <option value="new-releases">🆕 Hot New Releases</option>
+            <option value="movers-and-shakers">🔥 Movers &amp; Shakers</option>
+            <option value="bestsellers">🏆 Best Sellers</option>
+          </select>
+        </div>
+        <div class="field" style="flex:0 0 auto"><label for="deep">Deep scan</label>
+          <select id="deep"><option value="0">Off (fast)</option><option value="5">Top 5</option><option value="10">Top 10</option></select>
+        </div>
+        <div class="field" style="flex:0 0 auto"><label for="newDays">New ≤ (days)</label>
+          <input id="newDays" type="number" min="1" max="60" value="7" style="width:90px">
+        </div>
+        <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
+          <label class="chk"><input type="checkbox" id="onlyNew"> Only new</label>
+        </div>
+        <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
+          <button class="go" id="run">Find trends</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="msg"></div>
+    <div id="results"></div>
+    <p class="foot">Sales figures are rough BSR-based estimates, not exact. Hot New Releases already reflects "new &amp; selling"; use Deep scan to confirm Date First Available &amp; rank.</p>
+  </div>
+
+  <div class="modal" id="cfg">
+    <div class="box">
+      <h3>API settings</h3>
+      <p>Leave blank when the frontend is served from the same Vercel project as the API. Set this only if you host the page separately (point it at your deployed API origin, e.g. <code>https://your-tool.vercel.app</code>).</p>
+      <label for="apiBase">API base URL</label>
+      <input id="apiBase" type="text" placeholder="(same origin)">
+      <div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end">
+        <button class="mini" id="cfgClose">Close</button>
+        <button class="go" id="cfgSave">Save</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---- config ----
+  var API_BASE = localStorage.getItem("apiBase") || "";
+  var MARKETS = [["com","🇺🇸 amazon.com"],["co.uk","🇬🇧 amazon.co.uk"],["de","🇩🇪 amazon.de"],["fr","🇫🇷 amazon.fr"],["it","🇮🇹 amazon.it"],["es","🇪🇸 amazon.es"],["ca","🇨🇦 amazon.ca"],["com.au","🇦🇺 amazon.com.au"],["co.jp","🇯🇵 amazon.co.jp"],["nl","🇳🇱 amazon.nl"],["se","🇸🇪 amazon.se"],["pl","🇵🇱 amazon.pl"],["com.br","🇧🇷 amazon.com.br"],["com.mx","🇲🇽 amazon.com.mx"],["in","🇮🇳 amazon.in"],["ae","🇦🇪 amazon.ae"],["sa","🇸🇦 amazon.sa"],["sg","🇸🇬 amazon.sg"],["com.tr","🇹🇷 amazon.com.tr"]];
+  var CATS = {
+    pod: [["fashion/9056923011","👚 Women's Novelty T-Shirts"],["fashion/9056987011","👕 Men's Novelty T-Shirts"],["fashion/7147445011","🎨 Novelty & More (Merch)"]],
+    kdp: [["books","📚 Books (paperback)"],["digital-text","📱 Kindle eBooks"]]
+  };
+  var state = { type:"pod", cat:CATS.pod[0][0] };
+
+  // Real sample (Women's Novelty Tees, amazon.com) for the offline/preview demo
+  var SAMPLE = [{"rank":1,"asin":"B0H6NPRTXR","title":"Marvel Spider-Man Vintage Paris Premiere Fan Event T-Shirt","image":"https://images-na.ssl-images-amazon.com/images/I/61qqC8hRfmL._AC_UL400_.jpg","url":"https://www.amazon.com/Marvel-Spider-Man-Vintage-Premiere-T-Shirt/dp/B0H6NPRTXR/ref=zg_bsnr_g_9056923011_d_sccl_1/140-5659870-3352032?psc=1","rating":4.1},{"rank":2,"asin":"B0H1BXJ4R1","title":"250 Years Faith Freedom Legacy Eagle 250th Anniversary USA T-Shirt","image":"https://images-na.ssl-images-amazon.com/images/I/71lPPdANTVL._AC_UL400_.jpg","url":"https://www.amazon.com/Years-Freedom-Legacy-Anniversary-T-Shirt/dp/B0H1BXJ4R1/ref=zg_bsnr_g_9056923011_d_sccl_2/140-5659870-3352032?psc=1","rating":4.5},{"rank":3,"asin":"B0H5QJBXNT","title":"blucagand You Can Do Hard Things Teacher Shirts Womens You Got This Shirt","image":"https://images-na.ssl-images-amazon.com/images/I/71TeWcoxgmL._AC_UL400_.jpg","url":"https://www.amazon.com/blucagand-Things-Teacher-Shirts-Womens/dp/B0H5QJBXNT/ref=zg_bsnr_g_9056923011_d_sccl_3/140-5659870-3352032?psc=1","rating":null},{"rank":4,"asin":"B0H7NXSY3W","title":"I Survived My Trip to NYC Shirt Funny New York City Taxi Graphic Tee Unisex Souvenir T-Shirt","image":"https://images-na.ssl-images-amazon.com/images/I/51laqFS4UUL._AC_UL400_.jpg","url":"https://www.amazon.com/Survived-Graphic-Unisex-Souvenir-T-Shirt/dp/B0H7NXSY3W/ref=zg_bsnr_g_9056923011_d_sccl_4/140-5659870-3352032?psc=1","rating":null},{"rank":5,"asin":"B0H9BHBGB8","title":"Jimothy Viral Raccoon Shirt Funny Trash Panda Wildlife T-Shirt","image":"https://images-na.ssl-images-amazon.com/images/I/71zNFCzblHL._AC_UL400_.jpg","url":"https://www.amazon.com/Jimothy-Raccoon-Shirt-Funny-Wildlife/dp/B0H9BHBGB8/ref=zg_bsnr_g_9056923011_d_sccl_5/140-5659870-3352032?psc=1","rating":null},{"rank":6,"asin":"B0H3RG692H","title":"Marvel Spider-Man: New Day Spidey Color Grade Hang T-Shirt","image":"https://images-na.ssl-images-amazon.com/images/I/71NWl0bi2TL._AC_UL400_.jpg","url":"https://www.amazon.com/Marvel-Spider-Man-Spidey-Color-T-Shirt/dp/B0H3RG692H/ref=zg_bsnr_g_9056923011_d_sccl_6/140-5659870-3352032?psc=1","rating":5},{"rank":7,"asin":"B0H9LL743L","title":"Jimothy Raccoon Funny Jimothy from Seattle T-Shirt","image":"https://images-na.ssl-images-amazon.com/images/I/81szxRK-+wL._AC_UL400_.jpg","url":"https://www.amazon.com/Jimothy-Raccoon-Funny-Seattle-T-Shirt/dp/B0H9LL743L/ref=zg_bsnr_g_9056923011_d_sccl_7/140-5659870-3352032?psc=1","rating":null},{"rank":8,"asin":"B0H25HKLC5","title":"Sfyhnopy Teacher Shirts Women Happy First Day of School Tshirts Back to School Appreciation Gifts","image":"https://images-na.ssl-images-amazon.com/images/I/81IaauzfKLL._AC_UL400_.jpg","url":"https://www.amazon.com/Sfyhnopy-Teacher-Shirts-Tshirt-Appreciation/dp/B0H25HKLC5/ref=zg_bsnr_g_9056923011_d_sccl_8/140-5659870-3352032?psc=1","rating":4.8},{"rank":9,"asin":"B0H1HHVRG3","title":"250th Anniversary USA Women 4th of July America 250 Years T-Shirt","image":"https://images-na.ssl-images-amazon.com/images/I/71-8bSQwuKL._AC_UL400_.jpg","url":"https://www.amazon.com/Anniversary-America-250-Years-T-Shirt/dp/B0H1HHVRG3/ref=zg_bsnr_g_9056923011_d_sccl_9/140-5659870-3352032?psc=1","rating":4.2},{"rank":10,"asin":"B0H9DDQZPC","title":"Jimothy Raccoon Seattle Feral Legend Meme T-Shirt","image":"https://images-na.ssl-images-amazon.com/images/I/71M8wfPLDAL._AC_UL400_.jpg","url":"https://www.amazon.com/Jimothy-Raccoon-Seattle-Legend-T-Shirt/dp/B0H9DDQZPC/ref=zg_bsnr_g_9056923011_d_sccl_10/140-5659870-3352032?psc=1","rating":null},{"rank":11,"asin":"B0H9BX4DMP","title":"Jimothy from Seattle It’s OK to Be Weird Raccoon Cottagecore T-Shirt","image":"https://images-na.ssl-images-amazon.com/images/I/71+ZBvkqVDL._AC_UL400_.jpg","url":"https://www.amazon.com/Jimothy-Seattle-Raccoon-Cottagecore-T-Shirt/dp/B0H9BX4DMP/ref=zg_bsnr_g_9056923011_d_sccl_11/140-5659870-3352032?psc=1","rating":4},{"rank":12,"asin":"B0H9CY43LG","title":"I Survived My Trip to NYC T-Shirt","image":"https://images-na.ssl-images-amazon.com/images/I/71TPCfpz85L._AC_UL400_.jpg","url":"https://www.amazon.com/Survived-My-Trip-NYC-T-Shirt/dp/B0H9CY43LG/ref=zg_bsnr_g_9056923011_d_sccl_12/140-5659870-3352032?psc=1","rating":null}];
+  var DEMO_DETAILS = { // illustrative deep-scan values for the demo banner only
+    "B0H6NPRTXR":{bsr:1840,daysOld:6},"B0H9BHBGB8":{bsr:5200,daysOld:3},
+    "B0H7NXSY3W":{bsr:9100,daysOld:2},"B0H9LL743L":{bsr:14300,daysOld:5},"B0H9DDQZPC":{bsr:26800,daysOld:9}
+  };
+
+  var $=function(id){return document.getElementById(id);};
+  function estSales(bsr){ if(!bsr||bsr<=0)return{m:null,w:null}; var m=Math.max(1,Math.round(100000*Math.pow(bsr,-0.75))); return{m:m,w:Math.max(1,Math.round(m/4.3))}; }
+  function esc(s){return (s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+
+  MARKETS.forEach(function(m){var o=document.createElement("option");o.value=m[0];o.textContent=m[1];$("mkt").appendChild(o);});
+  function fillCats(){var s=$("cat");s.innerHTML="";CATS[state.type].forEach(function(c){var o=document.createElement("option");o.value=c[0];o.textContent=c[1];s.appendChild(o);});state.cat=CATS[state.type][0][0];}
+  fillCats();
+
+  document.querySelectorAll("#typeSeg button").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll("#typeSeg button").forEach(function(x){x.classList.remove("on");});b.classList.add("on");state.type=b.dataset.type;fillCats();});});
+  $("cat").addEventListener("change",function(){state.cat=this.value;});
+
+  // settings modal
+  $("cfgBtn").addEventListener("click",function(){$("apiBase").value=API_BASE;$("cfg").classList.add("on");});
+  $("cfgClose").addEventListener("click",function(){$("cfg").classList.remove("on");});
+  $("cfgSave").addEventListener("click",function(){API_BASE=$("apiBase").value.trim().replace(/\/$/,"");localStorage.setItem("apiBase",API_BASE);$("cfg").classList.remove("on");});
+
+  $("run").addEventListener("click", runSearch);
+  runSearch(); // auto-run once on load so the page shows results immediately
+
+  async function runSearch(){
+    var mkt=$("mkt").value, view=$("view").value, deep=$("deep").value, newDays=$("newDays").value;
+    var qs="?marketplace="+encodeURIComponent(mkt)+"&node="+encodeURIComponent(state.cat)+"&view="+view+"&details="+deep+"&newDays="+newDays;
+    $("run").disabled=true; $("msg").innerHTML=""; $("results").innerHTML='<div class="panel" style="text-align:center"><span class="spin"></span> Fetching Amazon '+view.replace(/-/g," ")+'…</div>';
+    try{
+      var r=await fetch(API_BASE+"/api/research"+qs);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      var data=await r.json();
+      if(data.error) throw new Error(data.error);
+      if(!data.items || !data.items.length){ $("msg").innerHTML='<div class="banner err">No items returned. '+(data.warning||"")+'</div>'; $("results").innerHTML=""; }
+      else { render(data.items, false); }
+    }catch(e){
+      // offline / not-deployed → show real sample so the UI is demonstrable
+      $("msg").innerHTML='<div class="banner demo"><b>DEMO DATA</b> — backend not reachable ('+esc(e.message)+'). Showing a saved sample of Women\'s Novelty Tees. Deploy the API (see README) for live results on any category/marketplace.</div>';
+      var demo=SAMPLE.map(function(it){var copy=Object.assign({},it);var d=DEMO_DETAILS[it.asin];if(d && $("deep").value!=="0"){copy.bsr=d.bsr;copy.daysOld=d.daysOld;copy.isNew=d.daysOld<=(+$("newDays").value);var e=estSales(d.bsr);copy.estMonthlySales=e.m;}return copy;});
+      render(demo, true);
+    }
+    $("run").disabled=false;
+  }
+
+  function render(items, demo){
+    if($("onlyNew").checked) items=items.filter(function(i){return i.isNew;});
+    var deep=$("deep").value!=="0" || demo;
+    var rows=items.map(function(it){
+      var age = it.daysOld!=null ? (it.daysOld+"d") : '<span class="dash">—</span>';
+      var bsr = it.bsr!=null ? ("#"+it.bsr.toLocaleString()) : '<span class="dash">—</span>';
+      var est = it.estMonthlySales!=null ? ('<span class="est">~'+it.estMonthlySales.toLocaleString()+'/mo</span>') : '<span class="dash">—</span>';
+      var badge = it.isNew ? '<span class="badge">NEW</span>' : '';
+      var rating = it.rating!=null ? ('★ '+it.rating) : '<span class="dash">—</span>';
+      var detailBtn = (!deep) ? '<button class="mini" data-asin="'+it.asin+'">🔍 BSR</button>' : '';
+      return '<tr>'+
+        '<td class="rank">'+it.rank+'</td>'+
+        '<td><a href="'+it.url+'" target="_blank" rel="noopener noreferrer"><img src="'+it.image+'" alt="" loading="lazy"></a></td>'+
+        '<td><a class="title" href="'+it.url+'" target="_blank" rel="noopener noreferrer">'+esc(it.title)+'</a>'+badge+'<br><span class="asin">'+it.asin+'</span></td>'+
+        '<td class="num">'+rating+'</td>'+
+        '<td class="num bsrCell">'+bsr+'</td>'+
+        '<td class="num ageCell hideSm">'+age+'</td>'+
+        '<td class="num estCell">'+est+'</td>'+
+        '<td class="actCell">'+detailBtn+'</td>'+
+      '</tr>';
+    }).join("");
+    $("results").innerHTML='<div style="overflow-x:auto"><table><thead><tr>'+
+      '<th>#</th><th>Img</th><th>Product</th><th>Rating</th><th>BSR</th><th class="hideSm">Age</th><th>Est. sales</th><th></th>'+
+      '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+    // wire per-row detail buttons (live mode only)
+    document.querySelectorAll("button[data-asin]").forEach(function(b){
+      b.addEventListener("click",function(){ fetchDetail(b, b.dataset.asin); });
+    });
+  }
+
+  async function fetchDetail(btn, asin){
+    var mkt=$("mkt").value; btn.innerHTML='<span class="spin"></span>'; btn.disabled=true;
+    try{
+      var r=await fetch(API_BASE+"/api/product?marketplace="+encodeURIComponent(mkt)+"&asin="+asin);
+      var d=await r.json(); if(d.error) throw new Error(d.error);
+      var tr=btn.closest("tr");
+      tr.querySelector(".bsrCell").innerHTML = d.bsr!=null?("#"+d.bsr.toLocaleString()):'<span class="dash">n/a</span>';
+      tr.querySelector(".ageCell").innerHTML = d.daysOld!=null?(d.daysOld+"d"):'<span class="dash">—</span>';
+      tr.querySelector(".estCell").innerHTML = d.estMonthlySales!=null?('<span class="est">~'+d.estMonthlySales.toLocaleString()+'/mo</span>'):'<span class="dash">—</span>';
+      btn.remove();
+    }catch(e){ btn.textContent="⚠"; btn.title=e.message; btn.disabled=false; }
+  }
+</script>
+</body>
+</html>
